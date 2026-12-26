@@ -23,6 +23,8 @@ class MainActivity : AppCompatActivity() {
     private var renderer: Renderer? = null
     private val queue = ArrayList<Track>()
     private var currentIndex = -1
+    private var currentRelatedId: String? = null
+    private val autoplay = true
 
     private var userSeeking = false
     private var prevState = "UNKNOWN"
@@ -165,6 +167,7 @@ class MainActivity : AppCompatActivity() {
                 val res = Yt.resolve(t.id)
                 Upnp.setAndPlay(r, res.streamUrl, res.title.ifEmpty { t.title }, res.uploader.ifEmpty { t.uploader }, res.thumbUrl, res.mime)
                 b.npTitle.text = res.title.ifEmpty { t.title }
+                currentRelatedId = res.relatedId
                 prevState = "PLAYING"
             } catch (e: Exception) {
                 b.npTitle.text = "Lỗi phát: ${e.message}"
@@ -176,6 +179,23 @@ class MainActivity : AppCompatActivity() {
         if (currentIndex < queue.size - 1) {
             currentIndex++
             playCurrent()
+        } else {
+            onTrackEnded()
+        }
+    }
+
+    private fun onTrackEnded() {
+        if (currentIndex < queue.size - 1) {
+            currentIndex++
+            playCurrent()
+        } else if (autoplay) {
+            val rel = currentRelatedId
+            if (rel != null) {
+                queue.add(Track(rel, "(đang tải…)", "", "https://i.ytimg.com/vi/$rel/mqdefault.jpg", 0))
+                currentRelatedId = null
+                currentIndex = queue.size - 1
+                playCurrent()
+            }
         }
     }
 
@@ -212,7 +232,7 @@ class MainActivity : AppCompatActivity() {
                         // tu dong chuyen bai khi het
                         if (prevState == "PLAYING" && st.state == "STOPPED") {
                             prevState = st.state
-                            if (currentIndex < queue.size - 1) next()
+                            onTrackEnded()
                         } else {
                             prevState = st.state
                         }

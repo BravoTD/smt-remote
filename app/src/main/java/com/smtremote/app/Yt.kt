@@ -121,13 +121,26 @@ object Yt {
 
         val streamUrl = pick.content ?: throw RuntimeException("Khong lay duoc URL luong")
         val mime = pick.format?.mimeType ?: "audio/mp4"
+
+        // video lien quan dau tien (de tu phat tiep khi het hang doi)
+        var related: String? = null
+        try {
+            for (ri in info.relatedItems) {
+                if (ri is StreamInfoItem) {
+                    val rid = videoIdFrom(ri.url)
+                    if (rid != null && rid != id) { related = rid; break }
+                }
+            }
+        } catch (e: Exception) {}
+
         Resolved(
             streamUrl = streamUrl,
             mime = mime,
             title = info.name ?: "",
             uploader = info.uploaderName ?: "",
             thumbUrl = thumb(id),
-            durationSec = info.duration
+            durationSec = info.duration,
+            relatedId = related
         )
     }
 }

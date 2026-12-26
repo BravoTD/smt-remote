@@ -25,7 +25,8 @@ data class Resolved(
     val title: String,
     val uploader: String,
     val thumbUrl: String,
-    val durationSec: Long
+    val durationSec: Long,
+    val relatedId: String? = null
 )
 
 /** Mot bo phat DLNA/UPnP tim thay tren mang */
