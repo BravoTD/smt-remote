@@ -43,10 +43,10 @@
     </LinearLayout>
 
     <com.google.android.material.button.MaterialButton
-        android:id="@+id/addBtn"
+        android:id="@+id/menuBtn"
         style="@style/Widget.Material3.Button.IconButton"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        app:icon="@drawable/ic_add"
-        android:contentDescription="add to queue" />
+        app:icon="@drawable/ic_more"
+        android:contentDescription="menu" />
 </LinearLayout>

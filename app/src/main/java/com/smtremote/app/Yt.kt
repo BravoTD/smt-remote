@@ -79,24 +79,24 @@ object Yt {
 
     private fun thumb(id: String) = "https://i.ytimg.com/vi/$id/mqdefault.jpg"
 
-    suspend fun search(query: String): List<SearchItem> = withContext(Dispatchers.IO) {
+    suspend fun search(query: String): List<Track> = withContext(Dispatchers.IO) {
         ensureInit()
         val service = ServiceList.YouTube
         val qh = service.searchQHFactory.fromQuery(
             query, listOf(YoutubeSearchQueryHandlerFactory.VIDEOS), ""
         )
         val info = SearchInfo.getInfo(service, qh)
-        val out = ArrayList<SearchItem>()
+        val out = ArrayList<Track>()
         for (item in info.relatedItems) {
             if (item is StreamInfoItem) {
                 val id = videoIdFrom(item.url) ?: continue
                 out.add(
-                    SearchItem(
+                    Track(
                         id = id,
                         title = item.name ?: "(no title)",
                         uploader = item.uploaderName ?: "",
-                        durationSec = item.duration,
-                        thumbUrl = thumb(id)
+                        thumbUrl = thumb(id),
+                        durationSec = item.duration
                     )
                 )
             }
