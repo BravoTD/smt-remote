@@ -81,6 +81,35 @@ class QueueAdapter(
     override fun getItemCount(): Int = items.size
 }
 
+/** Danh sach kenh theo doi */
+class ChannelsAdapter(
+    private val onClick: (Channel) -> Unit,
+    private val onMenu: (Channel, View) -> Unit
+) : RecyclerView.Adapter<ChannelsAdapter.VH>() {
+
+    private val items = ArrayList<Channel>()
+
+    fun submit(list: List<Channel>) {
+        items.clear(); items.addAll(list); notifyDataSetChanged()
+    }
+
+    inner class VH(val b: ItemQueueBinding) : RecyclerView.ViewHolder(b.root)
+
+    override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): VH {
+        val b = ItemQueueBinding.inflate(LayoutInflater.from(parent.context), parent, false)
+        return VH(b)
+    }
+
+    override fun onBindViewHolder(holder: VH, position: Int) {
+        val c = items[position]
+        holder.b.qTitle.text = "📺  ${c.name}"
+        holder.b.root.setOnClickListener { onClick(c) }
+        holder.b.root.setOnLongClickListener { onMenu(c, holder.b.root); true }
+    }
+
+    override fun getItemCount(): Int = items.size
+}
+
 /** Danh sach cac playlist (theo ten) */
 class PlaylistsAdapter(
     private val onClick: (String) -> Unit,

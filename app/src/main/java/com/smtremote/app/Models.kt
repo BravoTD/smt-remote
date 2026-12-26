@@ -24,9 +24,18 @@ data class Resolved(
     val mime: String,
     val title: String,
     val uploader: String,
+    val uploaderUrl: String?,
     val thumbUrl: String,
     val durationSec: Long,
-    val relatedId: String? = null
+    val related: List<Track> = emptyList()
+) {
+    val relatedId: String? get() = related.firstOrNull()?.id
+}
+
+/** Mot kenh YouTube (de theo doi) */
+data class Channel(
+    val name: String,
+    val url: String
 )
 
 /** Mot bo phat DLNA/UPnP tim thay tren mang */

@@ -122,13 +122,15 @@ object Yt {
         val streamUrl = pick.content ?: throw RuntimeException("Khong lay duoc URL luong")
         val mime = pick.format?.mimeType ?: "audio/mp4"
 
-        // video lien quan dau tien (de tu phat tiep khi het hang doi)
-        var related: String? = null
+        // danh sach video lien quan (de xuat + tu phat tiep)
+        val related = ArrayList<Track>()
         try {
             for (ri in info.relatedItems) {
                 if (ri is StreamInfoItem) {
-                    val rid = videoIdFrom(ri.url)
-                    if (rid != null && rid != id) { related = rid; break }
+                    val rid = videoIdFrom(ri.url) ?: continue
+                    if (rid == id) continue
+                    related.add(Track(rid, ri.name ?: "", ri.uploaderName ?: "", thumb(rid), ri.duration))
+                    if (related.size >= 20) break
                 }
             }
         } catch (e: Exception) {}
@@ -138,9 +140,34 @@ object Yt {
             mime = mime,
             title = info.name ?: "",
             uploader = info.uploaderName ?: "",
+            uploaderUrl = info.uploaderUrl,
             thumbUrl = thumb(id),
             durationSec = info.duration,
-            relatedId = related
+            related = related
         )
+    }
+
+    /** Danh sach video cua mot kenh; neu API loi thi fallback sang tim theo ten kenh */
+    suspend fun channelVideos(url: String, name: String): List<Track> = withContext(Dispatchers.IO) {
+        ensureInit()
+        try {
+            val service = ServiceList.YouTube
+            val info = org.schabi.newpipe.extractor.channel.ChannelInfo.getInfo(service, url)
+            val tabs = info.tabs
+            val tab = tabs.firstOrNull {
+                it.contentFilters.contains(org.schabi.newpipe.extractor.channel.tabs.ChannelTabs.VIDEOS)
+            } ?: tabs.firstOrNull() ?: throw RuntimeException("no tab")
+            val tabInfo = org.schabi.newpipe.extractor.channel.tabs.ChannelTabInfo.getInfo(service, tab)
+            val out = ArrayList<Track>()
+            for (item in tabInfo.relatedItems) {
+                if (item is StreamInfoItem) {
+                    val vid = videoIdFrom(item.url) ?: continue
+                    out.add(Track(vid, item.name ?: "", item.uploaderName ?: name, thumb(vid), item.duration))
+                }
+            }
+            if (out.isEmpty()) search(name) else out
+        } catch (e: Exception) {
+            search(name)
+        }
     }
 }

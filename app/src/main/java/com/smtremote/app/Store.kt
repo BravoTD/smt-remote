@@ -10,6 +10,7 @@ object Store {
     private const val PREF = "smt_store"
     private const val KEY_FAV = "faves"
     private const val KEY_PL = "playlists"
+    private const val KEY_SUB = "subs"
     private lateinit var sp: SharedPreferences
 
     fun init(ctx: Context) {
@@ -105,5 +106,42 @@ object Store {
             val x = a.getJSONObject(i); if (x.optString("id") != id) out.put(x)
         }
         o.put(name, out); savePl(o)
+    }
+
+    // ---------- Subscribed channels ----------
+    fun getSubs(): MutableList<Channel> {
+        val a = arr(KEY_SUB); val out = ArrayList<Channel>()
+        for (i in 0 until a.length()) {
+            val o = a.getJSONObject(i); out.add(Channel(o.optString("name"), o.optString("url")))
+        }
+        return out
+    }
+
+    fun isSub(url: String): Boolean {
+        if (url.isBlank()) return false
+        val a = arr(KEY_SUB)
+        for (i in 0 until a.length()) if (a.getJSONObject(i).optString("url") == url) return true
+        return false
+    }
+
+    /** Dao trang thai theo doi kenh; tra ve trang thai moi (true = dang theo doi) */
+    fun toggleSub(ch: Channel): Boolean {
+        if (ch.url.isBlank()) return false
+        val a = arr(KEY_SUB); val out = JSONArray(); var found = false
+        for (i in 0 until a.length()) {
+            val o = a.getJSONObject(i)
+            if (o.optString("url") == ch.url) found = true else out.put(o)
+        }
+        if (!found) out.put(JSONObject().apply { put("name", ch.name); put("url", ch.url) })
+        sp.edit().putString(KEY_SUB, out.toString()).apply()
+        return !found
+    }
+
+    fun removeSub(url: String) {
+        val a = arr(KEY_SUB); val out = JSONArray()
+        for (i in 0 until a.length()) {
+            val o = a.getJSONObject(i); if (o.optString("url") != url) out.put(o)
+        }
+        sp.edit().putString(KEY_SUB, out.toString()).apply()
     }
 }

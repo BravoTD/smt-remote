@@ -1,9 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <style name="Theme.SMTRemote" parent="Theme.Material3.DayNight.NoActionBar">
+    <style name="Theme.SMTRemote" parent="Theme.Material3.Dark.NoActionBar">
         <item name="colorPrimary">@color/accent</item>
         <item name="colorOnPrimary">#FFFFFF</item>
         <item name="colorSecondary">@color/accent</item>
+        <item name="android:colorBackground">#0B0D10</item>
+        <item name="colorSurface">#121519</item>
+        <item name="android:windowLightStatusBar">false</item>
     </style>
 
     <style name="Shape.Round" parent="">
