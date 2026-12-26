@@ -182,6 +182,17 @@ object Upnp {
         Unit
     }
 
+    /** Doc am luong hien tai; tra ve null neu may khong ho tro RenderingControl */
+    suspend fun getVolume(r: Renderer): Int? = withContext(Dispatchers.IO) {
+        val rc = r.rcControlUrl ?: return@withContext null
+        try {
+            val resp = soap(rc, RC, "GetVolume", "<InstanceID>0</InstanceID><Channel>Master</Channel>")
+            tag(resp, "CurrentVolume").toIntOrNull()
+        } catch (e: Exception) {
+            null
+        }
+    }
+
     suspend fun status(r: Renderer): PlayState = withContext(Dispatchers.IO) {
         var state = "UNKNOWN"; var rel = 0; var dur = 0
         try {

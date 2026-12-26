@@ -94,6 +94,18 @@ class MainActivity : AppCompatActivity() {
             renderer = pref
             b.deviceText.text = if (pref != null) "Thiết bị: ${pref.name}"
             else "KHÔNG tìm thấy SMT1.3 (cùng Wi-Fi? thử lại)"
+            // Thiet lap thanh am luong: chi hien khi may ho tro va doc duoc gia tri
+            if (pref == null || pref.rcControlUrl == null) {
+                b.volumeRow.visibility = android.view.View.GONE
+            } else {
+                val v = runCatching { Upnp.getVolume(pref) }.getOrNull()
+                if (v != null) {
+                    b.volumeBar.progress = v
+                    b.volumeRow.visibility = android.view.View.VISIBLE
+                } else {
+                    b.volumeRow.visibility = android.view.View.GONE
+                }
+            }
         }
     }
 
@@ -194,7 +206,7 @@ class MainActivity : AppCompatActivity() {
                         }
                         b.curTime.text = fmtDur(st.relSec.toLong())
                         b.totTime.text = fmtDur(st.durSec.toLong())
-                        b.btnPlayPause.setImageResource(
+                        b.btnPlayPause.setIconResource(
                             if (st.state == "PLAYING") R.drawable.ic_pause else R.drawable.ic_play
                         )
                         // tu dong chuyen bai khi het
