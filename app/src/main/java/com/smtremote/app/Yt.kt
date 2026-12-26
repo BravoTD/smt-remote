@@ -1,0 +1,133 @@
+package com.smtremote.app
+
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import okhttp3.RequestBody.Companion.toRequestBody
+import org.schabi.newpipe.extractor.NewPipe
+import org.schabi.newpipe.extractor.ServiceList
+import org.schabi.newpipe.extractor.downloader.Downloader
+import org.schabi.newpipe.extractor.downloader.Request as NpRequest
+import org.schabi.newpipe.extractor.downloader.Response as NpResponse
+import org.schabi.newpipe.extractor.search.SearchInfo
+import org.schabi.newpipe.extractor.stream.StreamInfo
+import org.schabi.newpipe.extractor.stream.StreamInfoItem
+import org.schabi.newpipe.extractor.services.youtube.linkHandler.YoutubeSearchQueryHandlerFactory
+
+/** Downloader cho NewPipeExtractor, chay tren OkHttp */
+class OkDownloader : Downloader() {
+    override fun execute(request: NpRequest): NpResponse {
+        val url = request.url()
+        val method = request.httpMethod()
+        val dataToSend: ByteArray? = request.dataToSend()
+
+        val rb = okhttp3.Request.Builder().url(url)
+
+        // headers tu NewPipe
+        for ((name, values) in request.headers()) {
+            if (values.isEmpty()) continue
+            rb.removeHeader(name)
+            for (v in values) rb.addHeader(name, v)
+        }
+        if (request.headers()["User-Agent"] == null) {
+            rb.header("User-Agent", USER_AGENT)
+        }
+
+        val body = when (method) {
+            "GET", "HEAD" -> null
+            else -> (dataToSend ?: ByteArray(0)).toRequestBody()
+        }
+        rb.method(method, body)
+
+        Net.client.newCall(rb.build()).execute().use { resp ->
+            val bodyStr = resp.body?.string() ?: ""
+            val headers = resp.headers.toMultimap()
+            return NpResponse(resp.code, resp.message, headers, bodyStr, resp.request.url.toString())
+        }
+    }
+
+    companion object {
+        const val USER_AGENT =
+            "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0 Safari/537.36"
+    }
+}
+
+object Yt {
+    @Volatile
+    private var inited = false
+
+    private fun ensureInit() {
+        if (!inited) {
+            synchronized(this) {
+                if (!inited) {
+                    NewPipe.init(OkDownloader())
+                    inited = true
+                }
+            }
+        }
+    }
+
+    private val ID_RE = Regex("[A-Za-z0-9_-]{11}")
+
+    fun videoIdFrom(text: String): String? {
+        // link dang watch?v= hoac youtu.be/ hoac id thuan
+        Regex("[?&]v=([A-Za-z0-9_-]{11})").find(text)?.let { return it.groupValues[1] }
+        Regex("youtu\\.be/([A-Za-z0-9_-]{11})").find(text)?.let { return it.groupValues[1] }
+        Regex("/shorts/([A-Za-z0-9_-]{11})").find(text)?.let { return it.groupValues[1] }
+        if (text.length == 11 && ID_RE.matches(text)) return text
+        return null
+    }
+
+    private fun thumb(id: String) = "https://i.ytimg.com/vi/$id/mqdefault.jpg"
+
+    suspend fun search(query: String): List<SearchItem> = withContext(Dispatchers.IO) {
+        ensureInit()
+        val service = ServiceList.YouTube
+        val qh = service.searchQHFactory.getSearchQuery(
+            query, listOf(YoutubeSearchQueryHandlerFactory.VIDEOS), ""
+        )
+        val info = SearchInfo.getInfo(service, qh)
+        val out = ArrayList<SearchItem>()
+        for (item in info.relatedItems) {
+            if (item is StreamInfoItem) {
+                val id = videoIdFrom(item.url) ?: continue
+                out.add(
+                    SearchItem(
+                        id = id,
+                        title = item.name ?: "(no title)",
+                        uploader = item.uploaderName ?: "",
+                        durationSec = item.duration,
+                        thumbUrl = thumb(id)
+                    )
+                )
+            }
+        }
+        out
+    }
+
+    suspend fun resolve(id: String): Resolved = withContext(Dispatchers.IO) {
+        ensureInit()
+        val service = ServiceList.YouTube
+        val info = StreamInfo.getInfo(service, "https://www.youtube.com/watch?v=$id")
+        val audios = info.audioStreams
+        if (audios.isNullOrEmpty()) throw RuntimeException("Video khong co luong audio")
+
+        // uu tien m4a (audio/mp4), roi bitrate cao nhat
+        val m4a = audios.filter {
+            val mt = it.format?.mimeType ?: ""
+            mt.contains("mp4") || (it.format?.name?.contains("M4A", true) == true)
+        }
+        val pick = (if (m4a.isNotEmpty()) m4a else audios).maxByOrNull { it.averageBitrate }
+            ?: audios[0]
+
+        val streamUrl = pick.content ?: throw RuntimeException("Khong lay duoc URL luong")
+        val mime = pick.format?.mimeType ?: "audio/mp4"
+        Resolved(
+            streamUrl = streamUrl,
+            mime = mime,
+            title = info.name ?: "",
+            uploader = info.uploaderName ?: "",
+            thumbUrl = thumb(id),
+            durationSec = info.duration
+        )
+    }
+}
