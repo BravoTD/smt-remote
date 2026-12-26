@@ -82,7 +82,7 @@ object Yt {
     suspend fun search(query: String): List<SearchItem> = withContext(Dispatchers.IO) {
         ensureInit()
         val service = ServiceList.YouTube
-        val qh = service.searchQHFactory.getSearchQuery(
+        val qh = service.searchQHFactory.fromQuery(
             query, listOf(YoutubeSearchQueryHandlerFactory.VIDEOS), ""
         )
         val info = SearchInfo.getInfo(service, qh)

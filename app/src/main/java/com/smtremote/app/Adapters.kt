@@ -37,14 +37,14 @@ class ResultsAdapter(
     }
 
     override fun onBindViewHolder(holder: VH, position: Int) {
-        val it = items[position]
-        holder.b.title.text = it.title
-        val d = fmtDur(it.durationSec)
-        holder.b.sub.text = if (d.isEmpty()) it.uploader else "${it.uploader} • $d"
+        val item = items[position]
+        holder.b.title.text = item.title
+        val d = fmtDur(item.durationSec)
+        holder.b.sub.text = if (d.isEmpty()) item.uploader else "${item.uploader} • $d"
         holder.b.thumb.setImageDrawable(null)
-        scope.launch { ImageLoader.into(holder.b.thumb, it.thumbUrl) }
-        holder.b.root.setOnClickListener { onPlay(it) }
-        holder.b.addBtn.setOnClickListener { onAdd(it) }
+        scope.launch { ImageLoader.into(holder.b.thumb, item.thumbUrl) }
+        holder.b.root.setOnClickListener { onPlay(item) }
+        holder.b.addBtn.setOnClickListener { onAdd(item) }
     }
 
     override fun getItemCount(): Int = items.size
